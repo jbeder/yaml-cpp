@@ -418,12 +418,17 @@ void Scanner::ScanBlockScalar() {
   if (INPUT && !Exp::Break().Matches(INPUT))
     throw ParserException(INPUT.mark(), ErrorMsg::CHAR_IN_BLOCK);
 
-  // set the initial indentation
-  if (GetTopIndent() >= 0)
+  // set the initial indentation; a root block scalar (GetTopIndent() == -1)
+  // with auto-detected indentation may begin its content at column 0
+  if (GetTopIndent() >= 0) {
     params.indent += GetTopIndent();
+  } else if (params.detectIndent) {
+    params.indent = 0;
+  }
 
   params.eatLeadingWhitespace = false;
   params.trimTrailingSpaces = false;
+  params.onDocIndicator = BREAK;
   params.onTabInIndentation = THROW;
 
   scalar = ScanScalar(INPUT, params);
