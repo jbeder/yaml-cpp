@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cassert>
 #include <iterator>
+#include <new>
 #include <sstream>
 
 #include "yaml-cpp/exceptions.h"
@@ -16,8 +17,11 @@ namespace detail {
 YAML_CPP_API std::atomic<size_t> node::m_amount{0};
 
 const std::string& node_data::empty_scalar() {
-  static const std::string svalue;
-  return svalue;
+  // We want the return value to be lazy-initialized static storage, but without
+  // a spurious atexit handler that destroys it at program shutdown.
+  alignas(std::string) static unsigned char storage[sizeof(std::string)];
+  static const std::string* result = new (storage) std::string();
+  return *result;
 }
 
 node_data::node_data()
