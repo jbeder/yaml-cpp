@@ -540,18 +540,20 @@ TEST(LoadNodeTest, NonUniqueMapKey) {
   EXPECT_THROW(Load("{a: A, b: B, a: A}"), NonUniqueMapKey);
 }
 
-std::string BlockMapWithKeys(int size, const std::string& indent = "") {
-  std::string yaml;
-  for (int i = 0; i < size; i++)
-    yaml += indent + "k" + std::to_string(i) + ": " + std::to_string(i) + "\n";
-  return yaml;
-}
+namespace {
+  std::string BlockMapWithKeys(int size, const std::string& indent = "") {
+    std::string yaml;
+    for (int i = 0; i < size; i++)
+      yaml += indent + "k" + std::to_string(i) + ": " + std::to_string(i) + "\n";
+    return yaml;
+  }
 
-std::string FlowMapWithKeys(int size) {
-  std::string yaml = "{";
-  for (int i = 0; i < size; i++)
-    yaml += (i ? ", k" : "k") + std::to_string(i) + ": " + std::to_string(i);
-  return yaml + "}";
+  std::string FlowMapWithKeys(int size) {
+    std::string yaml = "{";
+    for (int i = 0; i < size; i++)
+      yaml += (i ? ", k" : "k") + std::to_string(i) + ": " + std::to_string(i);
+    return yaml + "}";
+  }
 }
 
 TEST(LoadNodeTest, NonUniqueMapKeyInLargeMap) {
@@ -603,6 +605,106 @@ TEST(LoadNodeTest, NonUniqueMapKeyReportsMapMark) {
     EXPECT_EQ(mark.column, e.mark.column);
     EXPECT_EQ(ErrorMsg::NON_UNIQUE_MAP_KEY, e.msg);
   }
+}
+
+TEST(LoadNodeTest, RootBlockScalarColumnZero) {
+  EXPECT_EQ("foo\nbar\n", Load("|\nfoo\nbar\n").as<std::string>());
+  EXPECT_EQ("foo bar\n", Load(">\nfoo\nbar\n").as<std::string>());
+  EXPECT_EQ("line1 line2 line3\n",
+            Load("--- >\nline1\nline2\nline3\n").as<std::string>());
+  EXPECT_EQ("line1\nline2\nline3\n",
+            Load("--- |\nline1\nline2\nline3\n").as<std::string>());
+  EXPECT_EQ("line1 # no comment line3\n",
+            Load("--- >\nline1\n# no comment\nline3\n").as<std::string>());
+  EXPECT_EQ("line1\nline2\n\n",
+            Load("--- |+\nline1\nline2\n\n").as<std::string>());
+  EXPECT_EQ("%!PS-Adobe-2.0 # Not the first line\n",
+            Load("|\n%!PS-Adobe-2.0 # Not the first line\n").as<std::string>());
+}
+
+TEST(LoadNodeTest, RootBlockScalarColumnZeroChompingAndWhitespace) {
+  EXPECT_EQ("foo\nbar", Load("|-\nfoo\nbar\n").as<std::string>());
+  EXPECT_EQ("foo\nbar\n\n", Load("|+\nfoo\nbar\n\n").as<std::string>());
+  EXPECT_EQ("foo bar", Load(">-\nfoo\nbar\n").as<std::string>());
+  EXPECT_EQ("foo bar\n\n", Load(">+\nfoo\nbar\n\n").as<std::string>());
+  EXPECT_EQ("foo\n\n\n", Load(">+\nfoo\n\n\n").as<std::string>());
+  EXPECT_EQ("\n", Load("|+\n\n").as<std::string>());
+  EXPECT_EQ("\n", Load(">+\n\n").as<std::string>());
+  EXPECT_EQ("\n\n", Load(">+\n\n\n").as<std::string>());
+  EXPECT_EQ("", Load("|\n\n").as<std::string>());
+  EXPECT_EQ("", Load(">\n\n").as<std::string>());
+  EXPECT_EQ("foo\nbar", Load("|\nfoo\nbar").as<std::string>());
+  EXPECT_EQ("foo bar", Load(">\nfoo\nbar").as<std::string>());
+  EXPECT_EQ("\nfoo\n", Load("|\n\nfoo\n").as<std::string>());
+  EXPECT_EQ("\nfoo bar\n", Load(">\n\nfoo\nbar\n").as<std::string>());
+  EXPECT_EQ("line1\n  more indented\nline2\n",
+            Load(">\nline1\n  more indented\nline2\n").as<std::string>());
+  EXPECT_EQ("line1\n\n  more\n\nline2\n",
+            Load(">\nline1\n\n  more\n\nline2\n").as<std::string>());
+  EXPECT_EQ("\ttabbed\n", Load("|\n\ttabbed\n").as<std::string>());
+  EXPECT_EQ("foo\nbar\n", Load("!!str |\nfoo\nbar\n").as<std::string>());
+  EXPECT_EQ("foo\nbar\n", Load("--- !!str |\nfoo\nbar\n").as<std::string>());
+  EXPECT_EQ("foo\nbar\n",
+            Load("--- |\r\nfoo\r\nbar\r\n...\r\n").as<std::string>());
+  EXPECT_EQ("foo bar\n",
+            Load("--- >\r\nfoo\r\nbar\r\n...\r\n").as<std::string>());
+  EXPECT_THROW(Load("|\n  \nfoo\n"), ParserException);
+  EXPECT_THROW(Load(">\n  foo\nbar\n"), ParserException);
+}
+
+TEST(LoadNodeTest, RootBlockScalarColumnZeroDocumentMarkers) {
+  EXPECT_EQ("foo\n", Load("---\n|\nfoo\n...\n").as<std::string>());
+  EXPECT_EQ("foo bar\n", Load("---\n>\nfoo\nbar\n...\n").as<std::string>());
+  EXPECT_EQ("foo\n", Load("--- |\nfoo\n...").as<std::string>());
+  EXPECT_EQ("foo\n", Load("--- >\nfoo\n...").as<std::string>());
+  EXPECT_EQ("foo\n\n", Load("--- >+\nfoo\n\n...\n").as<std::string>());
+  EXPECT_EQ("\n", Load(">+\n\n...\n").as<std::string>());
+  EXPECT_EQ("", Load("|\n...\n").as<std::string>());
+  EXPECT_EQ("", Load(">\n...\n").as<std::string>());
+  EXPECT_EQ("---\n...\n", Load("|\n ---\n ...\n").as<std::string>());
+  EXPECT_EQ("--- ...\n", Load(">\n ---\n ...\n").as<std::string>());
+  EXPECT_EQ("---not-a-marker\n...also-not\n",
+            Load("|\n---not-a-marker\n...also-not\n").as<std::string>());
+
+  std::vector<Node> docs = LoadAll(
+      "%YAML 1.2\n"
+      "--- |\n"
+      "%!PS-Adobe-2.0\n"
+      "...\n"
+      "%YAML 1.2\n"
+      "---\n"
+      "# Empty\n"
+      "...\n");
+  ASSERT_EQ(2, docs.size());
+  EXPECT_EQ("%!PS-Adobe-2.0\n", docs[0].as<std::string>());
+  EXPECT_TRUE(docs[1].IsNull());
+
+  docs = LoadAll("--- |\nfirst\n--- |\nsecond\n");
+  ASSERT_EQ(2, docs.size());
+  EXPECT_EQ("first\n", docs[0].as<std::string>());
+  EXPECT_EQ("second\n", docs[1].as<std::string>());
+
+  docs = LoadAll("--- >\nfirst\nline\n--- >\nsecond\nline\n");
+  ASSERT_EQ(2, docs.size());
+  EXPECT_EQ("first line\n", docs[0].as<std::string>());
+  EXPECT_EQ("second line\n", docs[1].as<std::string>());
+}
+
+TEST(LoadNodeTest, RootBlockScalarExplicitIndentAndNestedUnaffected) {
+  EXPECT_EQ("foo\nbar\n", Load("|2\n  foo\n  bar\n").as<std::string>());
+  EXPECT_EQ(" foo\n", Load("|1\n  foo\n").as<std::string>());
+  EXPECT_THROW(Load("|2\n foo\n"), ParserException);
+  EXPECT_THROW(Load("|1\nfoo\n"), ParserException);
+
+  EXPECT_THROW(Load("  key: |\nfoo\n"), ParserException);
+  Node map = Load("key: |\nother: val\n");
+  EXPECT_EQ("", map["key"].as<std::string>());
+  EXPECT_EQ("val", map["other"].as<std::string>());
+
+  EXPECT_THROW(Load("- |\nfoo\n"), ParserException);
+  Node seq = Load("- |\n  foo\n");
+  ASSERT_EQ(1, seq.size());
+  EXPECT_EQ("foo\n", seq[0].as<std::string>());
 }
 
 }  // namespace

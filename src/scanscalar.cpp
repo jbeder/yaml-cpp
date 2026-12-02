@@ -3,7 +3,6 @@
 #include <algorithm>
 
 #include "exp.h"
-#include "regeximpl.h"
 #include "stream.h"
 #include "yaml-cpp/exceptions.h"  // IWYU pragma: keep
 
@@ -162,9 +161,14 @@ std::string ScanScalar(Stream& INPUT, ScanScalarParams& params) {
         case DONT_FOLD:
           scalar += "\n";
           break;
-        case FOLD_BLOCK:
+        case FOLD_BLOCK: {
+          const bool atDocIndicator = params.onDocIndicator == BREAK &&
+                                      INPUT.column() == 0 &&
+                                      Exp::DocIndicator().Matches(INPUT);
+          const bool atScalarEnd =
+              !INPUT || INPUT.column() < params.indent || atDocIndicator;
           if (!emptyLine && !nextEmptyLine && !moreIndented &&
-              !nextMoreIndented && INPUT.column() >= params.indent) {
+              !nextMoreIndented && !atScalarEnd) {
             scalar += " ";
           } else if (nextEmptyLine) {
             foldedNewlineCount++;
@@ -174,13 +178,14 @@ std::string ScanScalar(Stream& INPUT, ScanScalarParams& params) {
 
           if (!nextEmptyLine && foldedNewlineCount > 0) {
             scalar += std::string(foldedNewlineCount - 1, '\n');
-            if (foldedNewlineStartedMoreIndented ||
-                nextMoreIndented || !foundNonEmptyLine) {
+            if (foldedNewlineStartedMoreIndented || nextMoreIndented ||
+                !foundNonEmptyLine || atScalarEnd) {
               scalar += "\n";
             }
             foldedNewlineCount = 0;
           }
           break;
+        }
         case FOLD_FLOW:
           if (nextEmptyLine) {
             scalar += "\n";
