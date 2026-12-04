@@ -1,35 +1,33 @@
 #ifndef NODE_DETAIL_NODE_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define NODE_DETAIL_NODE_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
-
-
-
 #if defined(_MSC_VER) ||                                            \
     (defined(__GNUC__) && (__GNUC__ == 3 && __GNUC_MINOR__ >= 4) || \
      (__GNUC__ >= 4))  // GCC supports "pragma once" correctly since 3.4
 #pragma once
-
 
 #endif
 
 // IWYU pragma: private, include "yaml-cpp/yaml.h"
 // IWYU pragma: friend "yaml-cpp/.*"
 
-
 #include "yaml-cpp/dll.h"
 #include "yaml-cpp/emitterstyle.h"
 #include "yaml-cpp/node/detail/node_ref.h"
 #include "yaml-cpp/node/ptr.h"
 #include "yaml-cpp/node/type.h"
-#include <set>
 #include <atomic>
+#include <set>
+
 
 namespace YAML {
 namespace detail {
 class node {
  private:
   struct less {
-    bool operator ()(const node* l, const node* r) const {return l->m_index < r->m_index;}
+    bool operator()(const node* l, const node* r) const {
+      return l->m_index < r->m_index;
+    }
   };
 
  public:
@@ -50,7 +48,8 @@ class node {
 
   template <typename T>
   bool equals(const T& rhs, shared_memory_holder pMemory);
-  bool equals(const char* rhs, shared_memory_holder pMemory);
+  bool equals(const std::string& rhs, shared_memory_holder);
+  bool equals(const char* rhs, shared_memory_holder);
 
   void mark_defined() {
     if (is_defined())

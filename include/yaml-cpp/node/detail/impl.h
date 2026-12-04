@@ -111,7 +111,15 @@ inline bool node::equals(const T& rhs, shared_memory_holder pMemory) {
   return false;
 }
 
-inline bool node::equals(const char* rhs, shared_memory_holder pMemory) {
+inline bool node::equals(const std::string& rhs, shared_memory_holder) {
+  if (type() != NodeType::Scalar) {
+    return false;
+  }
+
+  return scalar() == rhs;
+}
+
+inline bool node::equals(const char* rhs, shared_memory_holder) {
   if (type() != NodeType::Scalar) {
     return false;
   }
