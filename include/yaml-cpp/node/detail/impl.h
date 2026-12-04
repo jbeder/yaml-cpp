@@ -1,20 +1,15 @@
 #ifndef NODE_DETAIL_IMPL_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 #define NODE_DETAIL_IMPL_H_62B23520_7C8E_11DE_8A39_0800200C9A66
 
-
-
-
 #if defined(_MSC_VER) ||                                            \
     (defined(__GNUC__) && (__GNUC__ == 3 && __GNUC_MINOR__ >= 4) || \
      (__GNUC__ >= 4))  // GCC supports "pragma once" correctly since 3.4
 #pragma once
 
-
 #endif
 
 // IWYU pragma: private, include "yaml-cpp/yaml.h"
 // IWYU pragma: friend "yaml-cpp/.*"
-
 
 #include "yaml-cpp/node/detail/node.h"
 #include "yaml-cpp/node/detail/node_data.h"
@@ -52,7 +47,9 @@ struct get_idx<Key,
 };
 
 template <typename Key>
-struct get_idx<Key, typename std::enable_if<std::is_signed<Key>::value && std::is_integral<Key>::value>::type> {
+struct get_idx<Key,
+               typename std::enable_if<std::is_signed<Key>::value &&
+                                       std::is_integral<Key>::value>::type> {
   static node* get(const std::vector<node*>& sequence, const Key& key,
                    shared_memory_holder pMemory) {
     return key >= 0 ? get_idx<std::size_t>::get(
@@ -86,7 +83,7 @@ struct remove_idx<
     } else {
       sequence.erase(sequence.begin() + key);
       if (seqSize > key) {
-          --seqSize;
+        --seqSize;
       }
       return true;
     }
@@ -115,11 +112,11 @@ inline bool node::equals(const T& rhs, shared_memory_holder pMemory) {
 }
 
 inline bool node::equals(const char* rhs, shared_memory_holder pMemory) {
-  std::string lhs;
-  if (convert<std::string>::decode(Node(*this, std::move(pMemory)), lhs)) {
-    return lhs == rhs;
+  if (type() != NodeType::Scalar) {
+    return false;
   }
-  return false;
+
+  return scalar() == rhs;
 }
 
 // indexing
@@ -238,7 +235,7 @@ inline node& node_data::convert_to_node(const T& rhs,
   pMemory->merge(*value.m_pMemory);
   return *value.m_pNode;
 }
-}
-}
+}  // namespace detail
+}  // namespace YAML
 
 #endif  // NODE_DETAIL_IMPL_H_62B23520_7C8E_11DE_8A39_0800200C9A66
