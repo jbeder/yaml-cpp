@@ -1886,7 +1886,7 @@ TEST_F(HandlerSpecTest, DISABLED_Ex10_8_JsonTagResolution) {
   EXPECT_CALL(handler, OnDocumentStart(_));
   EXPECT_CALL(handler, OnMapStart(_, "?", 0, EmitterStyle::Block));
   EXPECT_CALL(handler, OnScalar(_, "?", 0, "A null"));
-  EXPECT_CALL(handler, OnNull(_, 0));
+  EXPECT_CALL(handler, OnScalar(_, "?", 0, "null"));
   EXPECT_CALL(handler, OnScalar(_, "?", 0, "Booleans"));
   EXPECT_CALL(handler, OnSequenceStart(_, "?", 0, EmitterStyle::Flow));
   EXPECT_CALL(handler, OnScalar(_, "?", 0, "true"));
