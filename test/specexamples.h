@@ -879,7 +879,7 @@ const char *ex8_22 =
     " foo: bar\n";
 
 const char *ex9_1 =
-    "# Comment\n"
+    "\xEF\xBB\xBF# Comment\n"
     "# lines\n"
     "Document";
 
