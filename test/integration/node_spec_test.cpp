@@ -1216,8 +1216,13 @@ TEST(NodeSpecTest, Ex9_6_Stream) {
 TEST(NodeSpecTest, Ex10_1_MapExamples) {
   Node doc = Load(ex10_1);
   EXPECT_EQ(2u, doc.size());
+  EXPECT_EQ(3u, doc["Block style"].size());
   EXPECT_EQ("Evans", doc["Block style"]["Clark"].as<std::string>());
   EXPECT_EQ("döt Net", doc["Block style"]["Ingy"].as<std::string>());
+  EXPECT_EQ("Ben-Kiki", doc["Block style"]["Oren"].as<std::string>());
+  EXPECT_EQ(3u, doc["Flow style"].size());
+  EXPECT_EQ("Evans", doc["Flow style"]["Clark"].as<std::string>());
+  EXPECT_EQ("döt Net", doc["Flow style"]["Ingy"].as<std::string>());
   EXPECT_EQ("Ben-Kiki", doc["Flow style"]["Oren"].as<std::string>());
 }
 
@@ -1227,6 +1232,10 @@ TEST(NodeSpecTest, Ex10_2_SequenceExamples) {
   ASSERT_EQ(3u, doc["Block style"].size());
   EXPECT_EQ("Clark Evans", doc["Block style"][0].as<std::string>());
   EXPECT_EQ("Ingy döt Net", doc["Block style"][1].as<std::string>());
+  EXPECT_EQ("Oren Ben-Kiki", doc["Block style"][2].as<std::string>());
+  ASSERT_EQ(3u, doc["Flow style"].size());
+  EXPECT_EQ("Clark Evans", doc["Flow style"][0].as<std::string>());
+  EXPECT_EQ("Ingy döt Net", doc["Flow style"][1].as<std::string>());
   EXPECT_EQ("Oren Ben-Kiki", doc["Flow style"][2].as<std::string>());
 }
 
