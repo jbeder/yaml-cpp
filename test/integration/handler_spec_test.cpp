@@ -1662,6 +1662,7 @@ TEST_F(HandlerSpecTest, Ex8_21_BlockScalarNodes) {
   EXPECT_CALL(handler, OnScalar(_, "?", 0, "literal"));
   EXPECT_CALL(handler, OnScalar(_, "!", 0, "value\n"));
   EXPECT_CALL(handler, OnScalar(_, "?", 0, "folded"));
+  // SPEC_GAP: the yaml specification is ambiguous. PR upstream: https://github.com/yaml/yaml-spec/pull/367
   EXPECT_CALL(handler, OnScalar(_, "!foo", 0, "value\n"));
   EXPECT_CALL(handler, OnMapEnd());
   EXPECT_CALL(handler, OnDocumentEnd());

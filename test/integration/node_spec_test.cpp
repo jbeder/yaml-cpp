@@ -1153,6 +1153,7 @@ TEST(NodeSpecTest, Ex8_21_BlockScalarNodes) {
   Node doc = Load(ex8_21);
   EXPECT_EQ(2, doc.size());
   EXPECT_EQ("value\n", doc["literal"].as<std::string>());
+  // SPEC_GAP: the yaml specification is ambiguous. PR upstream: https://github.com/yaml/yaml-spec/pull/367
   EXPECT_EQ("value\n", doc["folded"].as<std::string>());
   EXPECT_EQ("!foo", doc["folded"].Tag());
 }
