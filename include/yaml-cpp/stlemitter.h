@@ -43,13 +43,14 @@ inline Emitter& operator<<(Emitter& emitter, const std::deque<T>& v) {
   return EmitSeq(emitter, v);
 }
 
-template <typename T>
-inline Emitter& operator<<(Emitter& emitter, const std::list<T>& v) {
+template <typename T, typename Alloc>
+inline Emitter& operator<<(Emitter& emitter, const std::list<T, Alloc>& v) {
   return EmitSeq(emitter, v);
 }
 
-template <typename K, typename V>
-inline Emitter& operator<<(Emitter& emitter, const std::map<K, V>& m) {
+template <typename K, typename V, typename Compare, typename Alloc>
+inline Emitter& operator<<(Emitter& emitter,
+                           const std::map<K, V, Compare, Alloc>& m) {
   emitter << BeginMap;
   for (const auto& v : m)
     emitter << Key << v.first << Value << v.second;
@@ -57,13 +58,14 @@ inline Emitter& operator<<(Emitter& emitter, const std::map<K, V>& m) {
   return emitter;
 }
 
-template <typename T>
-inline Emitter& operator<<(Emitter& emitter, const std::set<T>& v) {
+template <typename T, typename Compare, typename Alloc>
+inline Emitter& operator<<(Emitter& emitter,
+                           const std::set<T, Compare, Alloc>& v) {
   return EmitSeq(emitter, v);
 }
 
-template <typename T>
-inline Emitter& operator<<(Emitter& emitter, const std::vector<T>& v) {
+template <typename T, typename Alloc>
+inline Emitter& operator<<(Emitter& emitter, const std::vector<T, Alloc>& v) {
   return EmitSeq(emitter, v);
 }
 }
