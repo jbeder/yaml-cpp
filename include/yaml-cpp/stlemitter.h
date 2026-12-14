@@ -16,6 +16,7 @@
 // IWYU pragma: friend "yaml-cpp/.*"
 
 
+#include <array>
 #include <vector>
 #include <list>
 #include <set>
@@ -43,6 +44,11 @@ inline Emitter& operator<<(Emitter& emitter, const std::list<T>& v) {
 
 template <typename T>
 inline Emitter& operator<<(Emitter& emitter, const std::set<T>& v) {
+  return EmitSeq(emitter, v);
+}
+
+template <typename T, std::size_t N>
+inline Emitter& operator<<(Emitter& emitter, const std::array<T, N>& v) {
   return EmitSeq(emitter, v);
 }
 

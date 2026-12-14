@@ -819,6 +819,13 @@ TEST_F(EmitterTest, STLSet) {
   ExpectEmit("- 2\n- 3\n- 5");
 }
 
+TEST_F(EmitterTest, STLArray) {
+  std::array<int, 3> primes{5, 2, 3};
+  out << primes;
+
+  ExpectEmit("- 5\n- 2\n- 3");
+}
+
 TEST_F(EmitterTest, CommentStyle) {
   out.SetPreCommentIndent(1);
   out.SetPostCommentIndent(2);
