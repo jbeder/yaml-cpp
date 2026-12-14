@@ -805,6 +805,34 @@ TEST_F(EmitterTest, STLContainers) {
   ExpectEmit("- [2, 3, 5, 7, 11, 13]\n- Daniel: 26\n  Jesse: 24");
 }
 
+TEST_F(EmitterTest, STLList) {
+  std::list<int> primes{5, 2, 3};
+  out << primes;
+
+  ExpectEmit("- 5\n- 2\n- 3");
+}
+
+TEST_F(EmitterTest, STLSet) {
+  std::set<int> primes{5, 2, 3};
+  out << primes;
+
+  ExpectEmit("- 2\n- 3\n- 5");
+}
+
+TEST_F(EmitterTest, STLArray) {
+  std::array<int, 3> primes{5, 2, 3};
+  out << primes;
+
+  ExpectEmit("- 5\n- 2\n- 3");
+}
+
+TEST_F(EmitterTest, STLDeque) {
+  std::deque<int> primes{5, 2, 3};
+  out << primes;
+
+  ExpectEmit("- 5\n- 2\n- 3");
+}
+
 TEST_F(EmitterTest, CommentStyle) {
   out.SetPreCommentIndent(1);
   out.SetPostCommentIndent(2);

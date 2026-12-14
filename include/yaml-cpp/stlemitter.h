@@ -16,10 +16,12 @@
 // IWYU pragma: friend "yaml-cpp/.*"
 
 
-#include <vector>
+#include <array>
+#include <deque>
 #include <list>
-#include <set>
 #include <map>
+#include <set>
+#include <vector>
 
 namespace YAML {
 template <typename Seq>
@@ -31,28 +33,40 @@ inline Emitter& EmitSeq(Emitter& emitter, const Seq& seq) {
   return emitter;
 }
 
-template <typename T>
-inline Emitter& operator<<(Emitter& emitter, const std::vector<T>& v) {
+template <typename T, std::size_t N>
+inline Emitter& operator<<(Emitter& emitter, const std::array<T, N>& v) {
   return EmitSeq(emitter, v);
 }
 
 template <typename T>
-inline Emitter& operator<<(Emitter& emitter, const std::list<T>& v) {
+inline Emitter& operator<<(Emitter& emitter, const std::deque<T>& v) {
   return EmitSeq(emitter, v);
 }
 
-template <typename T>
-inline Emitter& operator<<(Emitter& emitter, const std::set<T>& v) {
+template <typename T, typename Alloc>
+inline Emitter& operator<<(Emitter& emitter, const std::list<T, Alloc>& v) {
   return EmitSeq(emitter, v);
 }
 
-template <typename K, typename V>
-inline Emitter& operator<<(Emitter& emitter, const std::map<K, V>& m) {
+template <typename K, typename V, typename Compare, typename Alloc>
+inline Emitter& operator<<(Emitter& emitter,
+                           const std::map<K, V, Compare, Alloc>& m) {
   emitter << BeginMap;
   for (const auto& v : m)
     emitter << Key << v.first << Value << v.second;
   emitter << EndMap;
   return emitter;
+}
+
+template <typename T, typename Compare, typename Alloc>
+inline Emitter& operator<<(Emitter& emitter,
+                           const std::set<T, Compare, Alloc>& v) {
+  return EmitSeq(emitter, v);
+}
+
+template <typename T, typename Alloc>
+inline Emitter& operator<<(Emitter& emitter, const std::vector<T, Alloc>& v) {
+  return EmitSeq(emitter, v);
 }
 }
 
