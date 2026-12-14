@@ -17,10 +17,11 @@
 
 
 #include <array>
-#include <vector>
+#include <deque>
 #include <list>
-#include <set>
 #include <map>
+#include <set>
+#include <vector>
 
 namespace YAML {
 template <typename Seq>
@@ -32,23 +33,18 @@ inline Emitter& EmitSeq(Emitter& emitter, const Seq& seq) {
   return emitter;
 }
 
+template <typename T, std::size_t N>
+inline Emitter& operator<<(Emitter& emitter, const std::array<T, N>& v) {
+  return EmitSeq(emitter, v);
+}
+
 template <typename T>
-inline Emitter& operator<<(Emitter& emitter, const std::vector<T>& v) {
+inline Emitter& operator<<(Emitter& emitter, const std::deque<T>& v) {
   return EmitSeq(emitter, v);
 }
 
 template <typename T>
 inline Emitter& operator<<(Emitter& emitter, const std::list<T>& v) {
-  return EmitSeq(emitter, v);
-}
-
-template <typename T>
-inline Emitter& operator<<(Emitter& emitter, const std::set<T>& v) {
-  return EmitSeq(emitter, v);
-}
-
-template <typename T, std::size_t N>
-inline Emitter& operator<<(Emitter& emitter, const std::array<T, N>& v) {
   return EmitSeq(emitter, v);
 }
 
@@ -59,6 +55,16 @@ inline Emitter& operator<<(Emitter& emitter, const std::map<K, V>& m) {
     emitter << Key << v.first << Value << v.second;
   emitter << EndMap;
   return emitter;
+}
+
+template <typename T>
+inline Emitter& operator<<(Emitter& emitter, const std::set<T>& v) {
+  return EmitSeq(emitter, v);
+}
+
+template <typename T>
+inline Emitter& operator<<(Emitter& emitter, const std::vector<T>& v) {
+  return EmitSeq(emitter, v);
 }
 }
 
