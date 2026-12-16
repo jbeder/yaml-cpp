@@ -214,6 +214,10 @@ void SingleDocParser::HandleFlowSequence(EventHandler& eventHandler) {
       break;
     }
 
+    // an entry cannot be empty, eg: reject `[ , a ]` and `[ a, , b ]`
+    if (m_scanner.peek().type == Token::FLOW_ENTRY)
+      throw ParserException(m_scanner.peek().mark, ErrorMsg::END_OF_SEQ_FLOW);
+
     // then read the node
     HandleNode(eventHandler);
 
@@ -307,6 +311,10 @@ void SingleDocParser::HandleFlowMap(EventHandler& eventHandler) {
       m_scanner.pop();
       break;
     }
+
+    // an entry cannot be empty, eg: reject `{ , a: b }` and `{ a: b, , }`
+    if (token.type == Token::FLOW_ENTRY)
+      throw ParserException(mark, ErrorMsg::END_OF_MAP_FLOW);
 
     // grab key (if non-null)
     if (token.type == Token::KEY) {

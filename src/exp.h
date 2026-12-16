@@ -82,16 +82,19 @@ using PlainScalarRejection =
 using PlainScalar = Not<PlainScalarRejection>;
 
 using PlainScalarFlowTerminators =
-    CharSet<'?', ',', '[', ']', '{', '}', '#', '&', '*', '!', '|', '>', '\'',
-            '"', '%', '@', 0x60>;
-using PlainScalarFlowIndicators = CharSet<'-', ':'>;
+    CharSet<',', '[', ']', '{', '}', '#', '&', '*', '!', '|', '>', '\'', '"',
+            '%', '@', 0x60>;
+// "-", "?" and ":" may start a plain scalar in flow context only when followed
+// by a "safe" character, i.e. not whitespace or a flow indicator.
+using PlainScalarFlowIndicators = CharSet<'-', '?', ':'>;
+using FlowIndicators = CharSet<',', '[', ']', '{', '}'>;
 using PlainScalarFlowRejection =
     Or<BlankOrBreak, PlainScalarFlowTerminators,
-       Seq<PlainScalarFlowIndicators, Or<Blank, Empty>>>;
+       Seq<PlainScalarFlowIndicators, Or<BlankOrBreak, Empty, FlowIndicators>>>;
 using PlainScalarInFlow = Not<PlainScalarFlowRejection>;
 
 using EndScalar = Seq<Byte<':'>, DocumentMarkerSuffix>;
-using FlowScalarTerminators = CharSet<',', '?', '[', ']', '{', '}'>;
+using FlowScalarTerminators = CharSet<',', '[', ']', '{', '}'>;
 using EndScalarInFlowPrefix =
     Seq<Byte<':'>, Or<BlankOrBreak, Empty, FlowValueTerminators>>;
 using EndScalarInFlow = Or<EndScalarInFlowPrefix, FlowScalarTerminators>;
