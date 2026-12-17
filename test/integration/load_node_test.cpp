@@ -735,5 +735,18 @@ TEST(LoadNodeTest, PreserveTrailingNewlinesInQuotedScalars) {
   }
 }
 
+TEST(LoadNodeTest, QuotedScalarContinuationTabIndentation) {
+  // A tab cannot replace the indentation required on a quoted scalar's
+  // continuation line, but a tab after that indentation is separation.
+  EXPECT_THROW(Load("foo: \"bar\n\tbaz\""), ParserException);
+  EXPECT_THROW(Load("foo: 'bar\n\tbaz'"), ParserException);
+  EXPECT_THROW(Load("foo:\n  \"bar\n\tbaz\""), ParserException);
+  EXPECT_EQ("bar baz", Load("foo: \"bar\n \tbaz\"")["foo"].as<std::string>());
+  EXPECT_EQ("bar baz", Load("foo: \"bar\n  baz\"")["foo"].as<std::string>());
+  // Root-level and flow-context quoted scalars need no indentation.
+  EXPECT_EQ("bar baz", Load("\"bar\n\tbaz\"").as<std::string>());
+  EXPECT_EQ("bar baz", Load("[\"bar\n\tbaz\"]")[0].as<std::string>());
+}
+
 }  // namespace
 }  // namespace YAML
