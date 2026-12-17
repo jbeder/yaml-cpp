@@ -483,6 +483,22 @@ TEST_F(EmitterTest, LiteralWithCarriageReturn) {
   ExpectEmit("key: \"a\\rb\"");
 }
 
+TEST_F(EmitterTest, SingleQuotedWithNonPrintable) {
+  out << BeginMap;
+  out << Key << "key" << Value << SingleQuoted << std::string("a\x01""b");
+  out << EndMap;
+
+  ExpectEmit("key: \"a\\x01b\"");
+}
+
+TEST_F(EmitterTest, LiteralWithNonPrintable) {
+  out << BeginMap;
+  out << Key << "key" << Value << Literal << std::string("a\0b", 3);
+  out << EndMap;
+
+  ExpectEmit("key: \"a\\x00b\"");
+}
+
 
 TEST_F(EmitterTest, AutoLongKeyScalar) {
   out << BeginMap;
