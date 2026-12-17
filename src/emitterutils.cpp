@@ -189,12 +189,25 @@ bool IsValidPlainScalar(const char* str, std::size_t size, FlowType::value flowT
   return true;
 }
 
+// YAML 1.2 section 5.1: only printable characters may appear outside
+// double-quoted scalars; anything else needs an escape sequence.
+bool IsPrintable(int codePoint) {
+  return codePoint == 0x9 || codePoint == 0xA || codePoint == 0xD ||
+         (0x20 <= codePoint && codePoint <= 0x7E) || codePoint == 0x85 ||
+         (0xA0 <= codePoint && codePoint <= 0xD7FF) ||
+         (0xE000 <= codePoint && codePoint <= 0xFFFD) ||
+         (0x10000 <= codePoint && codePoint <= 0x10FFFF);
+}
+
 bool IsValidSingleQuotedScalar(const char* str, std::size_t size, bool escapeNonAscii) {
-  // TODO: check for non-printable characters?
-  return std::none_of(str, str + size, [=](char ch) {
-    return (escapeNonAscii && (0x80 <= static_cast<unsigned char>(ch))) ||
-           (ch == '\n') || (ch == '\r');
-  });
+  int codePoint;
+  for (const char* i = str; GetNextCodePointAndAdvance(codePoint, i, str + size);) {
+    if (!IsPrintable(codePoint) || codePoint == '\n' || codePoint == '\r' ||
+        (escapeNonAscii && codePoint >= 0x80)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool IsValidLiteralScalar(const char* str, std::size_t size, FlowType::value flowType,
@@ -203,13 +216,16 @@ bool IsValidLiteralScalar(const char* str, std::size_t size, FlowType::value flo
     return false;
   }
 
-  // TODO: check for non-printable characters?
   // A carriage return is a line break to the parser, so a block scalar cannot
   // carry one; leave those to the double-quoted form.
-  return std::none_of(str, str + size, [=](char ch) {
-    return (escapeNonAscii && (0x80 <= static_cast<unsigned char>(ch))) ||
-           (ch == '\r');
-  });
+  int codePoint;
+  for (const char* i = str; GetNextCodePointAndAdvance(codePoint, i, str + size);) {
+    if (!IsPrintable(codePoint) || codePoint == '\r' ||
+        (escapeNonAscii && codePoint >= 0x80)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 std::pair<uint16_t, uint16_t> EncodeUTF16SurrogatePair(int codePoint) {
@@ -366,7 +382,7 @@ bool WriteDoubleQuotedString(ostream_wrapper& out, const char* str, std::size_t 
         out << "\\f";
         break;
       default:
-        if (codePoint < 0x20 ||
+        if (codePoint < 0x20 || codePoint == 0x7F ||
             (codePoint >= 0x80 &&
              codePoint <= 0xA0)) {  // Control characters and non-breaking space
           WriteDoubleQuoteEscapeSequence(out, codePoint, stringEscaping);
