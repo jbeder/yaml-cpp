@@ -35,7 +35,7 @@ class SingleDocParser {
   void HandleDocument(EventHandler& eventHandler);
 
  private:
-  void HandleNode(EventHandler& eventHandler);
+  void HandleNode(EventHandler& eventHandler, const Mark* blockKey = nullptr);
 
   void HandleSequence(EventHandler& eventHandler);
   void HandleBlockSequence(EventHandler& eventHandler);
@@ -48,7 +48,7 @@ class SingleDocParser {
   void HandleCompactMapWithNoKey(EventHandler& eventHandler);
 
   void ParseProperties(std::string& tag, anchor_t& anchor,
-                       std::string& anchor_name);
+                       std::string& anchor_name, const Mark* blockKey);
   void ParseTag(std::string& tag);
   void ParseAnchor(anchor_t& anchor, std::string& anchor_name);
 

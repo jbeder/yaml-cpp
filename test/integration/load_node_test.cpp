@@ -509,6 +509,68 @@ TEST(NodeTest, LoadTagWithNullScalar) {
   EXPECT_TRUE(node.IsNull());
 }
 
+TEST(LoadNodeTest, BlockMapValueRejectsUnindentedSecondProperty) {
+  EXPECT_THROW(Load("key: &x\n!!map\n  a: b"), ParserException);
+  EXPECT_THROW(Load("key: &x\n!!map\n  a: b\n"), ParserException);
+  EXPECT_THROW(Load("outer:\n  key: !!str\n  &x value"), ParserException);
+}
+
+TEST(LoadNodeTest, BlockMapValueRejectsUnindentedPropertyAtDocumentEnd) {
+  EXPECT_THROW(Load("key:\n!!str value\n---\nnext"), ParserException);
+  EXPECT_THROW(Load("key:\n&x value\n...\n"), ParserException);
+}
+
+TEST(LoadNodeTest, BlockMapValueRejectsUnindentedAnchor) {
+  EXPECT_THROW(Load("key:\n&x value"), ParserException);
+  EXPECT_THROW(Load("key:\n&x value\n"), ParserException);
+}
+
+TEST(LoadNodeTest, NestedBlockMapValueRejectsUnindentedTag) {
+  EXPECT_THROW(Load("outer:\n  key:\n  !!str value"), ParserException);
+  EXPECT_THROW(Load("outer:\n  key:\n  !!str value\n"), ParserException);
+}
+
+TEST(LoadNodeTest, BlockMapValueWithIndentedSecondProperty) {
+  const Node node = Load("key: &x\n  !!map\n  a: b\nref: *x\n");
+  EXPECT_EQ("tag:yaml.org,2002:map", node["key"].Tag());
+  EXPECT_EQ("b", node["key"]["a"].as<std::string>());
+  EXPECT_EQ(node["key"], node["ref"]);
+}
+
+TEST(LoadNodeTest, BlockMapValueWithTag) {
+  EXPECT_THROW(Load("key:\n!!str value"), ParserException);
+  EXPECT_THROW(Load("key:\n!!str value\n"), ParserException);
+
+  for (const char* input : {"key:\n  !!str value", "key:\n  !!str value\n",
+                            "key: !!str value", "key: !!str value\n"}) {
+    SCOPED_TRACE(input);
+    const Node node = Load(input);
+    ASSERT_EQ(1u, node.size());
+    EXPECT_EQ("tag:yaml.org,2002:str", node["key"].Tag());
+    EXPECT_EQ("value", node["key"].as<std::string>());
+  }
+}
+
+TEST(LoadNodeTest, BlockMapValueWithIndentlessSequence) {
+  for (const char* input : {"key:\n- a", "key:\n- a\n"}) {
+    SCOPED_TRACE(input);
+    const Node node = Load(input);
+    ASSERT_TRUE(node["key"].IsSequence());
+    ASSERT_EQ(1u, node["key"].size());
+    EXPECT_EQ("a", node["key"][0].as<std::string>());
+  }
+}
+
+TEST(LoadNodeTest, BlockMapValueFollowedByTaggedKey) {
+  const Node node = Load("key:\n!!str other: value\n");
+  EXPECT_TRUE(node["key"].IsNull());
+  EXPECT_EQ("value", node["other"].as<std::string>());
+}
+
+TEST(LoadNodeTest, TagAfterColonWithoutSpaceIsPlainText) {
+  EXPECT_EQ("key:!!str value", Load("key:!!str value").as<std::string>());
+}
+
 TEST(LoadNodeTest, BlockCRNLEncoded) {
   Node node = Load(
       "blockText: |\r\n"
