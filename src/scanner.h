@@ -141,6 +141,7 @@ class Scanner {
     void Invalidate();
 
     Mark mark;
+    bool startsWithProperty = false;
     std::size_t flowLevel;
     IndentMarker *pIndent;
     Token *pMapStart, *pKey;

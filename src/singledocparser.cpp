@@ -51,7 +51,8 @@ void SingleDocParser::HandleDocument(EventHandler& eventHandler) {
     m_scanner.pop();
 }
 
-void SingleDocParser::HandleNode(EventHandler& eventHandler) {
+void SingleDocParser::HandleNode(EventHandler& eventHandler,
+                                 const Mark* blockKey) {
   DepthGuard<500> depthguard(depth, m_scanner.mark(), ErrorMsg::BAD_FILE);
 
   // an empty node *is* a possibility
@@ -81,7 +82,7 @@ void SingleDocParser::HandleNode(EventHandler& eventHandler) {
   std::string tag;
   std::string anchor_name;
   anchor_t anchor;
-  ParseProperties(tag, anchor, anchor_name);
+  ParseProperties(tag, anchor, anchor_name, blockKey);
 
   if (!anchor_name.empty())
     eventHandler.OnAnchor(mark, anchor_name);
@@ -282,7 +283,7 @@ void SingleDocParser::HandleBlockMap(EventHandler& eventHandler) {
     // now grab value (optional)
     if (!m_scanner.empty() && m_scanner.peek().type == Token::VALUE) {
       m_scanner.pop();
-      HandleNode(eventHandler);
+      HandleNode(eventHandler, &token.mark);
     } else {
       eventHandler.OnNull(token.mark, NullAnchor);
     }
@@ -376,25 +377,26 @@ void SingleDocParser::HandleCompactMapWithNoKey(EventHandler& eventHandler) {
 // ParseProperties
 // . Grabs any tag or anchor tokens and deals with them.
 void SingleDocParser::ParseProperties(std::string& tag, anchor_t& anchor,
-                                      std::string& anchor_name) {
+                                      std::string& anchor_name,
+                                      const Mark* blockKey) {
   tag.clear();
   anchor_name.clear();
   anchor = NullAnchor;
 
-  while (true) {
-    if (m_scanner.empty())
+  while (!m_scanner.empty()) {
+    const Token& token = m_scanner.peek();
+    if (token.type != Token::TAG && token.type != Token::ANCHOR)
       return;
 
-    switch (m_scanner.peek().type) {
-      case Token::TAG:
-        ParseTag(tag);
-        break;
-      case Token::ANCHOR:
-        ParseAnchor(anchor, anchor_name);
-        break;
-      default:
-        return;
-    }
+    // On a following line, value properties must be indented past the key.
+    if (blockKey && token.mark.line != blockKey->line &&
+        token.mark.column <= blockKey->column)
+      throw ParserException(token.mark, ErrorMsg::MAP_VALUE);
+
+    if (token.type == Token::TAG)
+      ParseTag(tag);
+    else
+      ParseAnchor(anchor, anchor_name);
   }
 }
 

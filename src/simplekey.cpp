@@ -1,3 +1,4 @@
+#include "exp.h"
 #include "scanner.h"
 #include "token.h"
 
@@ -63,6 +64,8 @@ void Scanner::InsertPotentialSimpleKey() {
 
   // first add a map start, if necessary
   if (InBlockContext()) {
+    const char ch = INPUT.peek();
+    key.startsWithProperty = ch == Keys::Tag || ch == Keys::Anchor;
     key.pIndent = PushIndentTo(INPUT.column(), IndentMarker::MAP);
     if (key.pIndent) {
       key.pIndent->status = IndentMarker::UNKNOWN;
@@ -126,7 +129,13 @@ bool Scanner::VerifySimpleKey() {
 }
 
 void Scanner::PopAllSimpleKeys() {
-  while (!m_simpleKeys.empty())
+  while (!m_simpleKeys.empty()) {
+    // At the map's indentation there was no new indent to pop. Without a
+    // colon, expose the tag or anchor to the parser as a value property.
+    SimpleKey& key = m_simpleKeys.top();
+    if (InBlockContext() && key.startsWithProperty)
+      key.Invalidate();
     m_simpleKeys.pop();
+  }
 }
 }  // namespace YAML
