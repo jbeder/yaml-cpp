@@ -101,7 +101,7 @@ std::size_t node_data::size() const {
       return m_seqSize;
     case NodeType::Map:
       compute_map_size();
-      return m_map.size() - m_undefinedPairs.size();
+      return m_map.size() - (m_undefinedPairs ? m_undefinedPairs->size() : 0);
     default:
       return 0;
   }
@@ -114,11 +114,13 @@ void node_data::compute_seq_size() const {
 }
 
 void node_data::compute_map_size() const {
-  auto it = m_undefinedPairs.begin();
-  while (it != m_undefinedPairs.end()) {
+  if (!m_undefinedPairs)
+    return;
+  auto it = m_undefinedPairs->begin();
+  while (it != m_undefinedPairs->end()) {
     auto jt = std::next(it);
     if (it->first->is_defined() && it->second->is_defined())
-      m_undefinedPairs.erase(it);
+      m_undefinedPairs->erase(it);
     it = jt;
   }
 }
@@ -253,11 +255,13 @@ bool node_data::remove(node& key, const shared_memory_holder& /* pMemory */) {
   if (m_type != NodeType::Map)
     return false;
 
-  for (auto it = m_undefinedPairs.begin(); it != m_undefinedPairs.end();) {
-    auto jt = std::next(it);
-    if (it->first->is(key))
-      m_undefinedPairs.erase(it);
-    it = jt;
+  if (m_undefinedPairs) {
+    for (auto it = m_undefinedPairs->begin(); it != m_undefinedPairs->end();) {
+      auto jt = std::next(it);
+      if (it->first->is(key))
+        m_undefinedPairs->erase(it);
+      it = jt;
+    }
   }
 
   auto it =
@@ -281,7 +285,7 @@ void node_data::reset_sequence() {
 
 void node_data::reset_map() {
   m_map.clear();
-  m_undefinedPairs.clear();
+  m_undefinedPairs.reset();
 }
 
 void node_data::insert_map_pair(node& key, node& value, bool force) {
@@ -292,8 +296,11 @@ void node_data::insert_map_pair(node& key, node& value, bool force) {
 
   m_map.emplace_back(&key, &value);
 
-  if (!key.is_defined() || !value.is_defined())
-    m_undefinedPairs.emplace_back(&key, &value);
+  if (!key.is_defined() || !value.is_defined()) {
+    if (!m_undefinedPairs)
+      m_undefinedPairs.reset(new kv_pairs);
+    m_undefinedPairs->emplace_back(&key, &value);
+  }
 }
 
 void node_data::convert_to_map(const shared_memory_holder& pMemory) {

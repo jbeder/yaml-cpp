@@ -16,7 +16,7 @@
 // IWYU pragma: friend "yaml-cpp/.*"
 
 
-#include <set>
+#include <vector>
 
 #include "yaml-cpp/dll.h"
 #include "yaml-cpp/node/ptr.h"
@@ -37,7 +37,7 @@ class YAML_CPP_API memory {
   size_t size() const;
 
  private:
-  using Nodes = std::set<shared_node>;
+  using Nodes = std::vector<shared_node>;
   Nodes m_nodes;
 };
 
