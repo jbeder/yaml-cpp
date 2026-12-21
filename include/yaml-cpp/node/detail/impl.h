@@ -192,13 +192,15 @@ inline bool node_data::remove(const Key& key, shared_memory_holder pMemory) {
   }
 
   if (m_type == NodeType::Map) {
-    kv_pairs::iterator it = m_undefinedPairs.begin();
-    while (it != m_undefinedPairs.end()) {
-      kv_pairs::iterator jt = std::next(it);
-      if (it->first->equals(key, pMemory)) {
-        m_undefinedPairs.erase(it);
+    if (m_undefinedPairs) {
+      kv_pairs::iterator it = m_undefinedPairs->begin();
+      while (it != m_undefinedPairs->end()) {
+        kv_pairs::iterator jt = std::next(it);
+        if (it->first->equals(key, pMemory)) {
+          m_undefinedPairs->erase(it);
+        }
+        it = jt;
       }
-      it = jt;
     }
 
     auto iter = std::find_if(m_map.begin(), m_map.end(), [&](const kv_pair m) {

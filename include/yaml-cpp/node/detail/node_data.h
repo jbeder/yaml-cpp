@@ -18,6 +18,7 @@
 
 #include <list>
 #include <map>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -128,7 +129,9 @@ class YAML_CPP_API node_data {
 
   using kv_pair = std::pair<node*, node*>;
   using kv_pairs = std::list<kv_pair>;
-  mutable kv_pairs m_undefinedPairs;
+  // Created on first use: an empty std::list allocates on some standard
+  // libraries, and most nodes never have undefined pairs.
+  mutable std::unique_ptr<kv_pairs> m_undefinedPairs;
 };
 }
 }
