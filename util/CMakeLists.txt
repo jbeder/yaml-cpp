@@ -44,3 +44,11 @@ if (NOT DEFINED CMAKE_CXX_STANDARD)
     PROPERTIES
       CXX_STANDARD 11)
 endif()
+
+add_executable(yaml-cpp-load-benchmark load_benchmark.cpp)
+target_link_libraries(yaml-cpp-load-benchmark PRIVATE yaml-cpp)
+set_target_properties(yaml-cpp-load-benchmark
+  PROPERTIES
+    CXX_STANDARD 11
+    CXX_STANDARD_REQUIRED ON
+    OUTPUT_NAME load_benchmark)
