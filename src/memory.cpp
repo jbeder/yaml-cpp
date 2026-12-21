@@ -19,12 +19,12 @@ void memory_holder::merge(memory_holder& rhs) {
 
 node& memory::create_node() {
   shared_node pNode(std::make_shared<node>());
-  m_nodes.insert(pNode);
+  m_nodes.push_back(pNode);
   return *pNode;
 }
 
 void memory::merge(const memory& rhs) {
-  m_nodes.insert(rhs.m_nodes.begin(), rhs.m_nodes.end());
+  m_nodes.insert(m_nodes.end(), rhs.m_nodes.begin(), rhs.m_nodes.end());
 }
 
 size_t memory::size() const {
