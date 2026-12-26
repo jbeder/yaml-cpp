@@ -1910,6 +1910,21 @@ TEST_F(EmitterTest, AnchorEncoding) {
   EXPECT_EQ(reparsed["--- &$ [*$]1"].as<int>(), 1);
 }
 
+TEST_F(EmitterTest, DocumentMarkerScalarsAreQuoted) {
+  for (const char* text : {"---", "...", "--- foo", "... foo"}) {
+    Node node;
+    node = text;
+    Node reparsed = YAML::Load(YAML::Dump(node));
+    ASSERT_TRUE(reparsed.IsScalar()) << text;
+    EXPECT_EQ(reparsed.as<std::string>(), text);
+
+    Node key;
+    key[text] = 1;
+    Node reparsedKey = YAML::Load(YAML::Dump(key));
+    EXPECT_EQ(reparsedKey[text].as<int>(), 1);
+  }
+}
+
 class EmitterErrorTest : public ::testing::Test {
  protected:
   void ExpectEmitError(const std::string& expectedError) {
