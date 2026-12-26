@@ -158,6 +158,14 @@ bool IsValidPlainScalar(const char* str, std::size_t size, FlowType::value flowT
     return false;
   }
 
+  // A scalar that is a document marker, or starts with one followed by a
+  // space, would be read back as a marker rather than as a string.
+  if (size >= 3 && (size == 3 || str[3] == ' ') &&
+      ((str[0] == '-' && str[1] == '-' && str[2] == '-') ||
+       (str[0] == '.' && str[1] == '.' && str[2] == '.'))) {
+    return false;
+  }
+
   // check the start
   const RegEx& start = (flowType == FlowType::Flow ? Exp::PlainScalarInFlow()
                                                    : Exp::PlainScalar());
